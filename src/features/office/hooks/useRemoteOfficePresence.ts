@@ -10,6 +10,7 @@ import {
   GatewayClient,
   isGatewayDisconnectLikeError,
 } from "@/lib/gateway/GatewayClient";
+import { resolveStudioProxyGatewayUrl } from "@/lib/gateway/proxy-url";
 import { buildOfficePresenceSnapshotFromGateway } from "@/lib/office/gatewayPresence";
 import type { OfficePresenceSnapshot } from "@/lib/office/presence";
 
@@ -44,6 +45,22 @@ const normalizeRemoteGatewayUrl = (value: string) => {
   }
 };
 
+const resolveGatewayConnectTarget = (configuredGatewayUrl: string) => {
+  const trimmed = configuredGatewayUrl.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+    if (isLoopback) {
+      return resolveStudioProxyGatewayUrl();
+    }
+  } catch {
+    // Fall back to the configured URL for non-URL inputs.
+  }
+  return trimmed;
+};
+
 export const useRemoteOfficePresence = ({
   enabled,
   sourceKind,
@@ -59,6 +76,10 @@ export const useRemoteOfficePresence = ({
   const normalizedGatewayUrl = useMemo(
     () => normalizeRemoteGatewayUrl(gatewayUrl),
     [gatewayUrl],
+  );
+  const gatewayConnectTarget = useMemo(
+    () => resolveGatewayConnectTarget(normalizedGatewayUrl),
+    [normalizedGatewayUrl],
   );
   const active =
     enabled &&
@@ -155,9 +176,11 @@ export const useRemoteOfficePresence = ({
         if (!gatewayConnected) {
           console.info("[remote-office] Connecting to remote gateway.", {
             configuredGatewayUrl: normalizedGatewayUrl,
+            connectTarget: gatewayConnectTarget,
           });
           await gatewayClient.connect({
-            gatewayUrl: normalizedGatewayUrl,
+            gatewayUrl: gatewayConnectTarget,
+            authScopeKey: normalizedGatewayUrl,
           });
           gatewayConnected = true;
           console.info("[remote-office] Remote gateway connected.", {

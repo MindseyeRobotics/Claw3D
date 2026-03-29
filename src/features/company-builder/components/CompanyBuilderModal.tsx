@@ -172,10 +172,13 @@ export function CompanyBuilderModal({
       : orgChartDefaultRoleId;
 
   const triggerCreateCompany = () => {
+    console.log("[CB-DEBUG] triggerCreateCompany called, plan:", !!plan);
     if (!plan) return;
-    void onCreateCompany({ input, plan }).catch((error) => {
-      console.error("Failed to create company.", error);
-    });
+    void onCreateCompany({ input, plan })
+      .then(() => console.log("[CB-DEBUG] onCreateCompany resolved OK"))
+      .catch((error) => {
+        console.error("[CB-DEBUG] Failed to create company.", error);
+      });
   };
 
   if (!open) return null;
@@ -244,8 +247,10 @@ export function CompanyBuilderModal({
               type="button"
               className="inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
               onClick={() => {
+                console.log("[CB-DEBUG] Create Company clicked. plan:", !!plan, "agentCount:", agentCount, "replacesExistingAgents:", replacesExistingAgents, "connected:", connected, "busy:", busy, "canCreate:", canCreate);
                 if (!plan) return;
                 if (replacesExistingAgents) {
+                  console.log("[CB-DEBUG] Opening replace-confirm dialog");
                   setReplaceConfirmOpen(true);
                   return;
                 }

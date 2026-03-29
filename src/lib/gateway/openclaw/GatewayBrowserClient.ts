@@ -591,6 +591,9 @@ export class GatewayBrowserClient {
         const nonce = payload && typeof payload.nonce === "string" ? payload.nonce : null;
         if (nonce) {
           this.connectNonce = nonce;
+          // Allow a follow-up connect request that includes the nonce-based
+          // device signature challenge response.
+          this.connectSent = false;
           void this.sendConnect();
         }
         return;

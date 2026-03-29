@@ -92,7 +92,7 @@ describe("createGatewayProxy", () => {
       await waitForEvent(browser, "message");
 
       expect(seenToken).toBe("token-123");
-      expect(seenOrigin).toBe(`http://localhost:${address.port}`);
+      expect(seenOrigin).toBe(`http://127.0.0.1:${address.port}`);
     } finally {
       for (const client of upstream.clients) {
         client.close();

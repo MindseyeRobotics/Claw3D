@@ -914,6 +914,8 @@ export function OfficeScreen({
   const historyInFlightRef = useRef<Set<string>>(new Set());
   const lastTransportHistoryRefreshKeyRef = useRef<Record<string, string>>({});
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatSize, setChatSize] = useState({ width: 560, height: 520 });
+  const chatResizeRef = useRef<{ startX: number; startY: number; startW: number; startH: number } | null>(null);
   const [selectedChatAgentId, setSelectedChatAgentId] = useState<string | null>(
     null,
   );
@@ -1650,12 +1652,14 @@ export function OfficeScreen({
   }, []);
   const handleCreateCompanyFromPlan = useCallback(
     async (params: { input: CompanyBuilderInput; plan: CompanyBuilderPlan }) => {
+      console.log("[CB-DEBUG] handleCreateCompanyFromPlan called, status:", status);
       if (status !== "connected") {
         const message = "Connect to OpenClaw before creating the company.";
         setCompanyBuilderError(message);
         throw new Error(message);
       }
       const existingAgentIds = stateRef.current.agents.map((entry) => entry.agentId);
+      console.log("[CB-DEBUG] existingAgentIds:", existingAgentIds);
       const shouldSkipWorkspaceCleanupError = (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         return (
@@ -3193,6 +3197,37 @@ export function OfficeScreen({
     },
     [dispatch],
   );
+
+  const handleChatResizeStart = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      chatResizeRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        startW: chatSize.width,
+        startH: chatSize.height,
+      };
+      const onMouseMove = (ev: MouseEvent) => {
+        if (!chatResizeRef.current) return;
+        const { startX, startY, startW, startH } = chatResizeRef.current;
+        const dw = startX - ev.clientX;
+        const dh = startY - ev.clientY;
+        setChatSize({
+          width: Math.max(400, Math.min(startW + dw, window.innerWidth - 100)),
+          height: Math.max(300, Math.min(startH + dh, window.innerHeight - 100)),
+        });
+      };
+      const onMouseUp = () => {
+        chatResizeRef.current = null;
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+      };
+      document.addEventListener("mousemove", onMouseMove);
+      document.addEventListener("mouseup", onMouseUp);
+    },
+    [chatSize],
+  );
+
   const updateRemoteChatSession = useCallback(
     (
       agentId: string,
@@ -4597,9 +4632,24 @@ export function OfficeScreen({
       >
         {chatOpen && (
           <div
-            className="flex overflow-hidden rounded border border-white/10 bg-[#0e0a04] shadow-2xl"
-            style={{ width: 560, height: 520 }}
+            className="relative flex overflow-hidden rounded border border-white/10 bg-[#0e0a04] shadow-2xl"
+            style={{ width: chatSize.width, height: chatSize.height }}
           >
+            {/* Top-left corner resize handle */}
+            <div
+              className="absolute left-0 top-0 z-10 h-3 w-3 cursor-nw-resize"
+              onMouseDown={handleChatResizeStart}
+            />
+            {/* Top edge resize handle */}
+            <div
+              className="absolute left-3 right-0 top-0 z-10 h-1.5 cursor-n-resize"
+              onMouseDown={handleChatResizeStart}
+            />
+            {/* Left edge resize handle */}
+            <div
+              className="absolute bottom-0 left-0 top-3 z-10 w-1.5 cursor-w-resize"
+              onMouseDown={handleChatResizeStart}
+            />
             <div className="flex w-44 shrink-0 flex-col border-r border-white/10">
               <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-white/60">

@@ -563,11 +563,15 @@ export const useGatewayConnection = (
           ? gateway!.url
           : normalizedDefaults?.url || DEFAULT_UPSTREAM_GATEWAY_URL;
         const nextGatewayUrl = resolvedUrl;
-        const nextToken = hasSavedUrl
-          ? (gateway && "token" in gateway && typeof gateway.token === "string"
-              ? gateway.token
-              : "")
-          : normalizedDefaults?.token ?? "";
+        const defaultToken = normalizedDefaults?.token ?? "";
+        const savedToken =
+          gateway && "token" in gateway && typeof gateway.token === "string"
+            ? gateway.token
+            : "";
+        // /api/studio returns sanitized settings and may omit gateway.token.
+        // Keep a non-empty local default token in that case to avoid persisting
+        // an empty token back into settings.json.
+        const nextToken = hasSavedUrl ? savedToken || defaultToken : defaultToken;
         loadedGatewaySettings.current = {
           gatewayUrl: nextGatewayUrl.trim(),
           token: nextToken,

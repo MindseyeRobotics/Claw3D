@@ -12,6 +12,8 @@ import {
   UserPlus,
   Trash2,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -2317,7 +2319,7 @@ export function RetroOffice3D({
   monitorByAgentId = EMPTY_MONITOR_MAP,
   githubSkill = null,
   soundclawEnabled = false,
-  officeTitle = "Luke Headquarters",
+  officeTitle = "Mindseye Robotics Corporation",
   officeTitleLoaded = false,
   remoteOfficeEnabled = false,
   remoteOfficeSourceKind = "presence_endpoint",
@@ -2639,6 +2641,9 @@ export function RetroOffice3D({
   const activePhoneCallFlowKeyRef = useRef<string | null>(null);
   const activeTextMessageFlowKeyRef = useRef<string | null>(null);
   const boothAudioCtxRef = useRef<AudioContext | null>(null);
+  const [ambientMusicPlaying, setAmbientMusicPlaying] = useState(false);
+  const ambientNodesRef = useRef<{ ctx: AudioContext; gain: GainNode; oscs: OscillatorNode[] } | null>(null);
+  const ytPlayerRef = useRef<HTMLIFrameElement | null>(null);
   const effectivePhoneBoothAgentIdRef = useRef<string | null>(null);
   const effectivePhoneCallScenarioRef = useRef<MockPhoneCallScenario | null>(
     null,
@@ -3235,6 +3240,25 @@ export function RetroOffice3D({
     followAgentId,
     monitorAgentId,
   ]);
+
+  const toggleAmbientMusic = useCallback(() => {
+    // YouTube video ID — change this to any Vatican/Gregorian chant video
+    const YOUTUBE_VIDEO_ID = "-w-LgChYCKU";
+
+    if (ytPlayerRef.current) {
+      ytPlayerRef.current.remove();
+      ytPlayerRef.current = null;
+      setAmbientMusicPlaying(false);
+      return;
+    }
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(YOUTUBE_VIDEO_ID)}?autoplay=1&loop=1&playlist=${encodeURIComponent(YOUTUBE_VIDEO_ID)}`;
+    iframe.allow = "autoplay";
+    iframe.style.cssText = "position:fixed;width:1px;height:1px;bottom:0;right:0;opacity:0;pointer-events:none;z-index:-1;";
+    document.body.appendChild(iframe);
+    ytPlayerRef.current = iframe;
+    setAmbientMusicPlaying(true);
+  }, []);
 
   const getBoothAudioContext = useCallback(async () => {
     if (typeof window === "undefined") return null;
@@ -6706,6 +6730,13 @@ export function RetroOffice3D({
             ) : (
               <Pencil size={12} strokeWidth={2} />
             )}
+          </button>
+          <button
+            onClick={toggleAmbientMusic}
+            title={ambientMusicPlaying ? "Stop ambient music" : "Play ambient music"}
+            className={`w-7 h-7 flex items-center justify-center rounded-md transition-all backdrop-blur-sm border ${ambientMusicPlaying ? "bg-amber-500/30 text-amber-300 border-amber-500/50" : "bg-[#1c1610]/80 text-amber-500/40 border-amber-900/20 hover:text-amber-400"}`}
+          >
+            {ambientMusicPlaying ? <Volume2 size={12} /> : <VolumeX size={12} />}
           </button>
           <button
             onClick={() => setSettingsModalOpen(true)}
